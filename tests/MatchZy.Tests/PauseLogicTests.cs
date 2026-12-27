@@ -4,6 +4,10 @@ namespace MatchZy.Tests;
 
 public class PauseLogicTests
 {
+    // G5API looks for "Refused: ".
+    [Fact]
+    public void RefusedReply() => Assert.Equal("[MatchZy] Refused: halftime", PauseLogic.RefusedReply("halftime"));
+
     [Theory]
     [InlineData(0, 0, true)]   // unlimited (the default)
     [InlineData(10, 0, true)]

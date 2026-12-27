@@ -61,6 +61,7 @@ namespace MatchZy
             }
         }
 
+        [ConsoleCommand("css_r", "Marks the player ready")]
         [ConsoleCommand("css_ready", "Marks the player ready")]
         public void OnPlayerReady(CCSPlayerController? player, CommandInfo? command)
         {
@@ -96,6 +97,7 @@ namespace MatchZy
             }
         }
 
+        [ConsoleCommand("css_ur", "Marks the player unready")]
         [ConsoleCommand("css_unready", "Marks the player unready")]
         [ConsoleCommand("css_notready", "Marks the player unready")]
         public void OnPlayerUnReady(CCSPlayerController? player, CommandInfo? command)

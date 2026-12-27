@@ -52,6 +52,45 @@ public partial class MatchZy
         techPauseEnabled.Value = ParseBoolSetting(GetSettingArgument(command), techPauseEnabled.Value);
     }
 
+    // Technical pause from the web panel (G5API, over RCON). Only the panel or an admin can lift it, as an admin pause, and it is
+    // not one of the teams' technical pauses.
+    [ConsoleCommand("matchzy_pause", "Technical pause from the server console / web panel, that only the panel or an admin can lift")]
+    public void PanelPauseCommand(CCSPlayerController? player, CommandInfo command)
+    {
+        if (player != null) return;
+        string? refusal =
+            !matchStarted ? "no match in progress"
+            : isPaused ? "already paused"
+            : IsHalfTimePhase() ? "halftime"
+            : IsPostGamePhase() ? "the game has ended"
+            : IsTacticalTimeoutActive() ? "tactical timeout in progress"
+            : null;
+        if (refusal != null)
+        {
+            command.ReplyToCommand(PauseLogic.RefusedReply(refusal));
+            return;
+        }
+        unpauseData["pauseTeam"] = "Admin";
+        PrintToAllChat(Localizer["matchzy.pause.adminpausedthematch"]);
+        SetMatchPausedFlags();
+        StartPauseTracking(PauseType.Technical, 0);
+        command.ReplyToCommand("[MatchZy] Match paused.");
+    }
+
+    [ConsoleCommand("matchzy_unpause", "Unpauses the match from the server console / web panel")]
+    public void PanelUnpauseCommand(CCSPlayerController? player, CommandInfo command)
+    {
+        if (player != null) return;
+        if (!matchStarted || !isPaused)
+        {
+            command.ReplyToCommand(PauseLogic.RefusedReply(matchStarted ? "not paused" : "no match in progress"));
+            return;
+        }
+        PrintToAllChat(Localizer["matchzy.pause.adminunpausedthematch"]);
+        UnpauseMatch();
+        command.ReplyToCommand("[MatchZy] Match unpaused.");
+    }
+
     // Called whenever the match is paused (by a team, an admin or after a round restore).
     private void StartPauseTracking(PauseType type, int teamNumber)
     {
@@ -110,7 +149,8 @@ public partial class MatchZy
             if (!GetGameRules().FreezePeriod) return;
 
             pauseSecondsElapsed++;
-            if (currentPauseType != PauseType.Technical) return;
+            // A technical pause from the web panel has no team: it is not counted and has no time limit.
+            if (currentPauseType != PauseType.Technical || pausingTeamNumber == 0) return;
 
             if (pauseSecondsElapsed == 0) techPausesUsed[pausingTeamNumber]++;
             int used = techPausesUsed[pausingTeamNumber];

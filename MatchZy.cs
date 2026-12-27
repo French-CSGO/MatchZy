@@ -18,7 +18,7 @@ namespace MatchZy
 
         public override string ModuleName => "MatchZy";
 
-        public override string ModuleVersion => "0.9.4";
+        public override string ModuleVersion => "0.9.5";
 
         public override string ModuleAuthor => "WD- (https://github.com/shobhit-pathak/)";
 
@@ -107,17 +107,20 @@ namespace MatchZy
             return registeredCssCommands;
         }
 
-        private static bool IsDotCssChatTrigger()
+        // Characters that make CounterStrikeSharp run a chat message as a command (core.json).
+        private static List<string> GetCssChatTriggers()
         {
             try
             {
-                return CoreConfig.PublicChatTrigger.Contains(".") || CoreConfig.SilentChatTrigger.Contains(".");
+                return CoreConfig.PublicChatTrigger.Concat(CoreConfig.SilentChatTrigger).ToList();
             }
             catch (Exception)
             {
-                return false;
+                return new List<string>();
             }
         }
+
+        private static bool IsDotCssChatTrigger() => GetCssChatTriggers().Contains(".");
 
         // Identifies the loaded build in the log: version, git commit it was built from, CounterStrikeSharp API version and OS.
         private string GetBuildDescription()
@@ -492,6 +495,11 @@ namespace MatchZy
                 if (commandActions.ContainsKey(message)) {
                     commandActions[message](player, null);
                 }
+
+                // "!r", "!ready", "!unready"... when "!" is not one of CounterStrikeSharp's chat triggers.
+                bool? readyTyped = ReadyChatLogic.CommandToRun(originalMessage, GetCssChatTriggers());
+                if (readyTyped == true) OnPlayerReady(player, null);
+                else if (readyTyped == false) OnPlayerUnReady(player, null);
 
                 // Rock-Paper-Scissors picks: handled here directly (not via a
                 // [ConsoleCommand]) specifically so event.Teamonly can be checked. A

@@ -1,5 +1,12 @@
 # MatchZy Changelog
 
+# 0.9.5
+
+#### December 27, 2026
+
+- `!r`, `!ready`, `!ur`, `!unready` and `!notready` (also with `/`, and in capitals) now always work. MatchZy runs them itself when `!` or `/` is not one of CounterStrikeSharp's chat triggers (`core.json`). `!r` and `!ur` are new.
+- Added `matchzy_pause` / `matchzy_unpause` (server console / RCON only), used by the web panel: a technical pause (`pause_type` `tech`, team `none`) that only the panel or an admin can lift, and that is not counted in the teams' technical pauses.
+
 # 0.9.4
 
 #### December 27, 2026
