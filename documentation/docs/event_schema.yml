@@ -335,6 +335,31 @@ webhooks:
                         - Admin
                       description: Side of the team that paused, `Admin` when no team did.
 
+  "MatchZyOnTacticalTimeouts":
+    post:
+      tags:
+        - Live
+      summary: MatchZyOnTacticalTimeouts
+      description: |
+        Fired while the match is live when the number of tactical timeouts used by a team changes (also at the start of a
+        map and of overtime). `tactical_timeouts` is also included in the `game_paused` and `game_unpaused` events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              title: MatchZyTacticalTimeoutsEvent
+              allOf:
+                - "$ref": "#/components/schemas/MatchZyMapEvent"
+                - type: object
+                  properties:
+                    event:
+                      enum:
+                        - tactical_timeouts
+                    tactical_timeouts:
+                      type: object
+                      example: { team1: { used: 1, max: 3 }, team2: { used: 0, max: 3 }, overtime: false }
+
   "MatchZyOnRoundStart":
     post:
       tags:

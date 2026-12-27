@@ -67,6 +67,14 @@ namespace MatchZy
         [JsonPropertyName("veto_first")]
         public string VetoFirst { get; set; } = "team1";
 
+        // Who decides which team starts the veto, from veto_choice: "team1", "team2" or "rps" (the Rock-Paper-Scissors winner).
+        [JsonPropertyName("veto_choice")]
+        public string VetoChoice { get; set; } = VetoChoiceLogic.Rps;
+
+        // Set once that team has decided, so that a veto resumed after a captain left does not ask again.
+        [JsonPropertyName("veto_starter_chosen")]
+        public bool VetoStarterChosen { get; set; } = false;
+
         [JsonPropertyName("changed_cvars")]
         public Dictionary<string, string> ChangedCvars { get; set; } = new();
 

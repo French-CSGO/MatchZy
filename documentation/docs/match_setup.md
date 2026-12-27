@@ -73,7 +73,8 @@ This file can be loaded using :
 Other optional fields (Get5 compatible):
 
 - `"skip_veto"`: `false` by default, so a `maplist` with more maps than `num_maps` is vetoed. Set it to `true` to play the first `num_maps` maps of the list in order. A `maplist` with exactly `num_maps` maps is always played in order.
-- `"veto_first"`: `team1` (default), `team2` or `random`: the team that starts the default veto. When `veto_mode` is given, it is used exactly as written.
+- `"veto_first"`: `team1` (default), `team2` or `random`: the team that starts the default veto order. The captain chosen by `veto_choice` has the last word on who starts.
+- `"veto_choice"`: `rps` (default), `team1` or `team2` (French-CSGO only, not in Get5): the team whose captain decides with `.vetostart` / `.vetoswap` whether it starts the veto or lets the other team start it. With `rps`, the winner of a Rock-Paper-Scissors game between the two captains decides. The veto order (the default one or `veto_mode`) is kept, only the two teams are exchanged when needed.
 - `"side_type"`: `standard` (default), `always_knife`, `never_knife` or `random`: how sides are chosen for maps without an entry in `map_sides`.
 - `"players"` can also be an array of SteamID64s, e.g. `"players": ["76561198264582285", "76561197960265728"]`.
 - `true`/`false` fields also accept `1`/`0`.

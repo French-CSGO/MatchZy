@@ -332,7 +332,6 @@ namespace MatchZy
                     if (gameRules.TerroristTimeOuts > 0)
                     {
                         Server.ExecuteCommand("timeout_terrorist_start");
-                        SendTacticalTimeoutEvent(reverseTeamSides["TERRORIST"] == matchzyTeam1 ? 1 : 2);
                     }
                     else
                     {
@@ -345,7 +344,6 @@ namespace MatchZy
                     if (gameRules.CTTimeOuts > 0)
                     {
                         Server.ExecuteCommand("timeout_ct_start");
-                        SendTacticalTimeoutEvent(reverseTeamSides["CT"] == matchzyTeam1 ? 1 : 2);
                     }
                     else
                     {
