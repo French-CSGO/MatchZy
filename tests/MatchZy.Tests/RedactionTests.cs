@@ -1,0 +1,37 @@
+using MatchZy;
+
+namespace MatchZy.Tests;
+
+public class RedactionTests
+{
+    [Theory]
+    [InlineData("https://panel.example.com/api/match/1?token=secret", "https://panel.example.com/api/match/1?<redacted>")]
+    [InlineData("https://user:secret@panel.example.com:8443/m.json", "https://panel.example.com:8443/m.json")]
+    [InlineData("http://panel.example.com/m.json", "http://panel.example.com/m.json")]
+    [InlineData("https://bucket.s3.amazonaws.com/demo.dem?X-Amz-Signature=abc&X-Amz-Credential=def", "https://bucket.s3.amazonaws.com/demo.dem?<redacted>")]
+    [InlineData("not a url", "<invalid url>")]
+    [InlineData("", "")]
+    public void RedactUrl(string url, string expected) => Assert.Equal(expected, MatchZySecurity.RedactUrl(url));
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("Bearer abc", "<redacted>")]
+    public void RedactSecret(string value, string expected) => Assert.Equal(expected, MatchZySecurity.RedactSecret(value));
+
+    [Theory]
+    [InlineData("matchzy_remote_log_header_value", true)]
+    [InlineData("get5_demo_upload_header_value", true)]
+    [InlineData("sv_password", true)]
+    [InlineData("rcon_password", true)]
+    [InlineData("matchzy_remote_log_url", false)]
+    [InlineData("hostname", false)]
+    public void IsSecretCvar(string name, bool expected) => Assert.Equal(expected, MatchZySecurity.IsSecretCvar(name));
+
+    [Fact]
+    public void RedactJsonSecrets()
+    {
+        string json = "{\"matchid\":1,\"cvars\":{\"get5_remote_log_header_key\":\"Authorization\",\"get5_remote_log_header_value\": \"KEY\",\"sv_password\":\"a\\\"b\"}}";
+        string redacted = MatchZySecurity.RedactJsonSecrets(json);
+        Assert.Equal("{\"matchid\":1,\"cvars\":{\"get5_remote_log_header_key\":\"Authorization\",\"get5_remote_log_header_value\": \"<redacted>\",\"sv_password\":\"<redacted>\"}}", redacted);
+    }
+}

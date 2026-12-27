@@ -12,7 +12,7 @@ namespace MatchZy
             {
                 if (string.IsNullOrEmpty(matchConfig.RemoteLogURL)) return;
 
-                Log($"[SendEventAsync] Sending Event: {@event.EventName} for matchId: {liveMatchId} mapNumber: {matchConfig.CurrentMapNumber} on {matchConfig.RemoteLogURL}");
+                Log($"[SendEventAsync] Sending Event: {@event.EventName} for matchId: {liveMatchId} mapNumber: {matchConfig.CurrentMapNumber} on {MatchZySecurity.RedactUrl(matchConfig.RemoteLogURL)}");
 
                 using var httpClient = new HttpClient();
                 using var jsonContent = new StringContent(JsonSerializer.Serialize(@event, @event.GetType()), Encoding.UTF8, "application/json");

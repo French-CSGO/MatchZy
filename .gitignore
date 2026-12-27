@@ -3,3 +3,5 @@ bin/*
 /package/
 /.vs
 MatchZy.sln
+tests/**/bin/
+tests/**/obj/

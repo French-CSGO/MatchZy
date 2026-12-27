@@ -499,8 +499,8 @@ namespace MatchZy
                 matchzyTeam1.seriesScore = 0;
                 matchzyTeam2.seriesScore = 0;
 
-                Server.ExecuteCommand($"mp_teamname_1 {matchzyTeam1.teamName}");
-                Server.ExecuteCommand($"mp_teamname_2 {matchzyTeam2.teamName}");
+                Server.ExecuteCommand($"mp_teamname_1 {MatchZySecurity.QuoteForConsole(matchzyTeam1.teamName)}");
+                Server.ExecuteCommand($"mp_teamname_2 {MatchZySecurity.QuoteForConsole(matchzyTeam2.teamName)}");
 
                 teamSides[matchzyTeam1] = "CT";
                 teamSides[matchzyTeam2] = "TERRORIST";
@@ -812,8 +812,10 @@ namespace MatchZy
                 // Server.ExecuteCommand($"mp_teamname_2 {matchzyTeam2.teamName}");
             }
 
-            Server.ExecuteCommand($"mp_teamname_1 {reverseTeamSides["CT"].teamName}");
-            Server.ExecuteCommand($"mp_teamname_2 {reverseTeamSides["TERRORIST"].teamName}");
+            SetTeamNames();
+
+            // Players may have been put on the other side by the game (map change, team menu): fix it before veto, knife or live.
+            if (isMatchSetup) PlacePlayersOnMatchTeams();
 
             HandleClanTags();
 
@@ -956,35 +958,25 @@ namespace MatchZy
             // Todo: Support BO3/BO5 in pugs as well
             if (!isMatchSetup)
             {
-                EndSeries(winnerName, restartDelay - 1, t1score, t2score);
+                EndSeries(mapIsDraw ? null : winnerName, restartDelay - 1);
                 return;
             }
 
             int completedMaps = currentMapNumber + 1;
             int remainingMaps = matchConfig.NumMaps - completedMaps;
             Log($"[HandleMatchEnd] MATCH ENDED, completedMaps: {completedMaps}, remainingMaps: {remainingMaps}, NumMaps: {matchConfig.NumMaps}, Team1SeriesScore: {matchzyTeam1.seriesScore}, Team2SeriesScore: {matchzyTeam2.seriesScore}");
-            if (matchzyTeam1.seriesScore == matchzyTeam2.seriesScore && remainingMaps <= 0)
+            // Drawn maps give no series point, so the series can end without a team reaching the number of maps to win.
+            SeriesOutcome outcome = SeriesLogic.GetOutcomeAfterMap(matchConfig.NumMaps, matchConfig.Maplist.Count, completedMaps, matchzyTeam1.seriesScore, matchzyTeam2.seriesScore, matchConfig.SeriesCanClinch);
+            if (outcome != SeriesOutcome.Continue)
             {
-                EndSeries(null, restartDelay - 1, t1score, t2score);
-                return;
-            }
-            else if (matchConfig.SeriesCanClinch)
-            {
-                int mapsToWinSeries = (matchConfig.NumMaps / 2) + 1;
-                if (matchzyTeam1.seriesScore == mapsToWinSeries)
+                // The winner of the series is not always the winner of the last map.
+                string? seriesWinner = outcome switch
                 {
-                    EndSeries(winnerName, restartDelay - 1, t1score, t2score);
-                    return;
-                }
-                else if (matchzyTeam2.seriesScore == mapsToWinSeries)
-                {
-                    EndSeries(winnerName, restartDelay - 1, t1score, t2score);
-                    return;
-                }
-            }
-            else if (remainingMaps <= 0)
-            {
-                EndSeries(winnerName, restartDelay - 1, t1score, t2score);
+                    SeriesOutcome.Team1Wins => matchzyTeam1.teamName,
+                    SeriesOutcome.Team2Wins => matchzyTeam2.teamName,
+                    _ => null,
+                };
+                EndSeries(seriesWinner, restartDelay - 1);
                 return;
             }
             if (matchzyTeam1.seriesScore > matchzyTeam2.seriesScore)
@@ -1427,9 +1419,8 @@ namespace MatchZy
         private void StartMatchMode()
         {
             if (matchStarted || (!isPractice && !isSleep)) return;
-            ExecUnpracCommands();
+            EndPracticeMode();
             ResetMatch();
-            RemoveSpawnBeams();
             Server.PrintToChatAll($"{chatPrefix} Match mode loaded!");
         }
 
@@ -1642,12 +1633,40 @@ namespace MatchZy
             }
         }
 
+        private HashSet<string>? matchZyFakeConVarNames;
+
+        // Names of every FakeConVar setting this plugin registers (e.g. matchzy_enable_damage_report).
+        private HashSet<string> GetMatchZyFakeConVarNames()
+        {
+            if (matchZyFakeConVarNames != null) return matchZyFakeConVarNames;
+            HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var field in typeof(MatchZy).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+            {
+                if (!field.FieldType.IsGenericType || field.FieldType.GetGenericTypeDefinition() != typeof(FakeConVar<>)) continue;
+                object? fakeConVar = field.GetValue(this);
+                if (field.FieldType.GetProperty(nameof(FakeConVar<bool>.Name))?.GetValue(fakeConVar) is string name) names.Add(name);
+            }
+            return matchZyFakeConVarNames = names;
+        }
+
+        // Only convars and MatchZy settings with a plain value may be set by a match config or a backup.
+        private bool IsAllowedMatchCvar(string name, string value, out string reason)
+        {
+            return MatchZySecurity.IsAllowedMatchCvar(name, value, cvarName => ConVar.Find(cvarName) != null, GetMatchZyFakeConVarNames(), out reason);
+        }
+
         public void ExecuteChangedConvars()
         {
             foreach (string key in matchConfig.ChangedCvars.Keys)
             {
                 string value = matchConfig.ChangedCvars[key];
-                Log($"[ExecuteChangedConvars] Execing: {key} \"{value}\"");
+                // Checked again here because matchConfig can also come from a backup file.
+                if (!IsAllowedMatchCvar(key, value, out string reason))
+                {
+                    Log($"[ExecuteChangedConvars] Ignoring cvar {key}: {reason}");
+                    continue;
+                }
+                Log($"[ExecuteChangedConvars] Execing: {key} \"{(MatchZySecurity.IsSecretCvar(key) ? "<redacted>" : value)}\"");
                 Server.ExecuteCommand($"{key} \"{value}\"");
             }
         }
@@ -1657,8 +1676,15 @@ namespace MatchZy
             foreach (string key in matchConfig.OriginalCvars.Keys)
             {
                 string value = matchConfig.OriginalCvars[key];
-                Log($"[ResetChangedConvars] Execing: {key} \"{value}\"");
-                Server.ExecuteCommand($"{key} {value}");
+                // The names may come from a backup file. The value was read from the server itself and may contain ';'.
+                if (!IsAllowedMatchCvar(key, "", out string reason))
+                {
+                    Log($"[ResetChangedConvars] Ignoring cvar {key}: {reason}");
+                    continue;
+                }
+                Log($"[ResetChangedConvars] Restoring: {key} \"{(MatchZySecurity.IsSecretCvar(key) ? "<redacted>" : value)}\"");
+                if (MatchZySecurity.IsQuotableValue(value)) Server.ExecuteCommand($"{key} \"{value}\"");
+                else SetConvarValue(ConVar.Find(key), value);
             }
         }
 
@@ -2054,7 +2080,7 @@ namespace MatchZy
             try
             {
                 using var httpClient = new HttpClient();
-                Log($"[UploadFileAsync] Going to upload the {kind} file on {fileUploadURL}. Complete path: {filePath}");
+                Log($"[UploadFileAsync] Going to upload the {kind} file on {MatchZySecurity.RedactUrl(fileUploadURL)}. Complete path: {filePath}");
                 Log($"{marker} START matchId={matchId} map={mapNumber} round={roundNumber} file=\"{Path.GetFileName(filePath)}\"");
 
                 if (!File.Exists(filePath))
@@ -2164,6 +2190,7 @@ namespace MatchZy
 
             Server.NextFrame(() =>
             {
+                if (!IsPlayerValid(player)) return;
                 if (team == CsTeam.Spectator)
                 {
                     player.ChangeTeam(team);
