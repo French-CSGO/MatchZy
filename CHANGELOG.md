@@ -1,5 +1,15 @@
 # MatchZy Changelog
 
+# 0.9.4
+
+#### December 27, 2026
+
+- Added `veto_choice` to the match config: `team1`, `team2` or `rps` (default, as before) choose who decides which team starts the veto.
+- Fixed the wrong team starting the veto after `.vetostart` / `.vetoswap` when `veto_first` was `team2` (or `random`).
+- A veto resumed after a captain left no longer plays rock-paper-scissors again, which could exchange the teams halfway through the veto.
+- Tactical timeouts are followed in game: `game_paused` / `game_unpaused` (`tactical`) are sent when the timeout really begins and ends, also when it is called by a vote. They used to be sent when `.tac` was typed, without an end.
+- New `tactical_timeouts` event, also included in the pause events: timeouts used and allowed for each team.
+
 # 0.9.3 (French-CSGO)
 
 #### December 27, 2026

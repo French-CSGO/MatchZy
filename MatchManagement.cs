@@ -279,6 +279,13 @@ namespace MatchZy
                             return $"{field} should be one of: {string.Join(", ", MatchConfigJson.VetoFirstValues)}!";
                         }
                         break;
+
+                    case "veto_choice":
+                        if (jsonData[field]!.Type != JTokenType.Null && VetoChoiceLogic.NormalizeVetoChoice(jsonData[field]!.ToString()) == null)
+                        {
+                            return $"{field} should be one of: {string.Join(", ", VetoChoiceLogic.VetoChoiceValues)}!";
+                        }
+                        break;
                 }
             }
 
@@ -619,6 +626,7 @@ namespace MatchZy
                 matchConfig.MatchSideType = jsonDataObject["side_type"]!.ToString().Trim().ToLowerInvariant();
             }
             matchConfig.VetoFirst = MatchConfigJson.ResolveVetoFirst(jsonDataObject["veto_first"]?.ToString(), new Random());
+            matchConfig.VetoChoice = VetoChoiceLogic.NormalizeVetoChoice(jsonDataObject["veto_choice"]?.ToString()) ?? VetoChoiceLogic.Rps;
             if (jsonDataObject["veto_mode"] != null)
             {
                 matchConfig.MapBanOrder = jsonDataObject["veto_mode"]!.ToObject<List<string>>()!;

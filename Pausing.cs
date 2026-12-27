@@ -149,6 +149,7 @@ public partial class MatchZy
             Team = pausingTeamNumber == 1 ? "team1" : pausingTeamNumber == 2 ? "team2" : "none",
             PauseType = PauseLogic.ToEventName(currentPauseType),
             Side = pausingSide,
+            TacticalTimeouts = ReadTacticalTimeouts()?.Counts,
         };
         Task.Run(async () => await SendEventAsync(pauseEvent));
     }
@@ -158,20 +159,6 @@ public partial class MatchZy
         Team? team = GetTeamByNumber(teamNumber);
         if (team == null) return "Admin";
         return teamSides.TryGetValue(team, out string? side) && side == "CT" ? "CT" : "T";
-    }
-
-    // game_paused for a tactical timeout (.tac). The game ends the timeout by itself, so it is not tracked as a pause.
-    private void SendTacticalTimeoutEvent(int teamNumber)
-    {
-        var pauseEvent = new MatchZyPauseEvent("game_paused")
-        {
-            MatchId = liveMatchId,
-            MapNumber = matchConfig.CurrentMapNumber,
-            Team = teamNumber == 1 ? "team1" : "team2",
-            PauseType = PauseLogic.ToEventName(PauseType.Tactical),
-            Side = GetTeamEventSide(teamNumber),
-        };
-        Task.Run(async () => await SendEventAsync(pauseEvent));
     }
 
     // .unpause during a technical pause, before the both-teams rule (Get5: Command_Unpause). Returns true when handled.

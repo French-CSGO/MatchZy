@@ -31,8 +31,8 @@ namespace MatchZy
             {"team1", null},
             {"team2", null}
         };
-        // Which team currently holds the .vetostart/.vetoswap choice - set to the RPS
-        // winner once RPS resolves.
+        // Which team currently holds the .vetostart/.vetoswap choice: the one from veto_choice,
+        // or the RPS winner once RPS resolves.
         public string vetoFirstChoiceTeam = "team1";
 
         public CsTeam lastVetoTeam = CsTeam.None;
@@ -91,7 +91,7 @@ namespace MatchZy
                 else if (IsSimulatingTeam2)
                     Server.PrintToChatAll($"{chatPrefix} Captain for {ChatColors.Green}{matchzyTeam2.teamName}{ChatColors.Default}: {ChatColors.Yellow}[Simulated]{ChatColors.Default}");
 
-                StartRps();
+                StartVetoChoice();
 
                 vetoStateTimer?.Kill();
                 vetoStateTimer = null;
@@ -100,6 +100,14 @@ namespace MatchZy
             warningsPrinted++;
             int secondsRemaining = vetoCountdownTime - warningsPrinted + 1;
             Server.PrintToChatAll($"{chatPrefix} Map selection commencing in {secondsRemaining}");
+        }
+
+        // veto_choice from the match config: the given team, or the Rock-Paper-Scissors winner, chooses who starts the veto.
+        private void StartVetoChoice()
+        {
+            if (matchConfig.VetoStarterChosen) HandleVetoStep(); // Veto resumed after a captain left.
+            else if (matchConfig.VetoChoice == VetoChoiceLogic.Rps) StartRps();
+            else StartVetoFirstChoice(matchConfig.VetoChoice);
         }
 
         public void StartRps()
@@ -189,7 +197,7 @@ namespace MatchZy
             return char.ToUpperInvariant(value[0]) + value.Substring(1);
         }
 
-        // Grants the given team (the RPS winner) the .vetostart/.vetoswap choice - same
+        // Grants the given team (from veto_choice, or the RPS winner) the .vetostart/.vetoswap choice - same
         // coin-flip-style prompt as before, just directed at whichever team actually won
         // instead of always team1.
         public void StartVetoFirstChoice(string chooserTeam)
@@ -211,12 +219,8 @@ namespace MatchZy
             {
                 AddTimer(2.0f, () => {
                     if (!isVeto || !isVetoFirstChoicePending) return;
-                    isVetoFirstChoicePending = false;
                     bool doStart = new Random().Next(2) == 0;
-                    // The ban order defaults to team1 acting first - only swap it when
-                    // the outcome actually needs team2 to go first instead.
-                    bool needsSwap = (chooserTeam == "team1") ? !doStart : doStart;
-                    if (needsSwap) SwapMapBanOrderTeams();
+                    SetVetoStartingTeam(doStart ? chooserTeam : VetoChoiceLogic.OtherTeam(chooserTeam));
                     if (doStart)
                         Server.PrintToChatAll($"{chatPrefix} [Simulate] {chooserMatchzyTeam.teamName} chose to start veto first.");
                     else
@@ -234,17 +238,13 @@ namespace MatchZy
             }
         }
 
-        public void SwapMapBanOrderTeams()
+        // The choice is made: startingTeam ("team1" / "team2") acts first, whatever veto_first / veto_mode made of the order.
+        private void SetVetoStartingTeam(string startingTeam)
         {
-            // Swap all team1_* <-> team2_* entries in the ban order so the other team
-            // goes first.
-            for (int i = 0; i < matchConfig.MapBanOrder.Count; i++)
-            {
-                if (matchConfig.MapBanOrder[i].StartsWith("team1_"))
-                    matchConfig.MapBanOrder[i] = "team2_" + matchConfig.MapBanOrder[i].Substring(6);
-                else if (matchConfig.MapBanOrder[i].StartsWith("team2_"))
-                    matchConfig.MapBanOrder[i] = "team1_" + matchConfig.MapBanOrder[i].Substring(6);
-            }
+            isVetoFirstChoicePending = false;
+            matchConfig.MapBanOrder = VetoChoiceLogic.WithStartingTeam(matchConfig.MapBanOrder, startingTeam);
+            matchConfig.VetoStarterChosen = true;
+            Log($"[SetVetoStartingTeam] {vetoFirstChoiceTeam} chose, {startingTeam} starts. Veto order: {string.Join(", ", matchConfig.MapBanOrder)}");
         }
 
         // Deliberately not [ConsoleCommand]-registered: a pick submitted this way
@@ -382,31 +382,25 @@ namespace MatchZy
             HandeMapBanCommand(player, mapArg);
         }
 
-        [ConsoleCommand("css_vetostart", "Start the veto (the RPS-winning captain only)")]
+        [ConsoleCommand("css_vetostart", "Start the veto (the captain of the team that chooses who starts)")]
         public void OnVetoStartCommand(CCSPlayerController? player, CommandInfo? command)
         {
             if (player == null || !isVeto || !isVetoFirstChoicePending) return;
             if (player.UserId != EnsureVetoCaptain(vetoFirstChoiceTeam)) return;
 
-            isVetoFirstChoicePending = false;
-            // The ban order defaults to team1 acting first - only swap it when team2 won
-            // RPS and chose to start themselves.
-            if (vetoFirstChoiceTeam == "team2") SwapMapBanOrderTeams();
+            SetVetoStartingTeam(vetoFirstChoiceTeam);
             Team chooserMatchzyTeam = vetoFirstChoiceTeam == "team1" ? matchzyTeam1 : matchzyTeam2;
             Server.PrintToChatAll($"{chatPrefix} {Localizer["matchzy.veto.chosetostart", chooserMatchzyTeam.teamName]}");
             HandleVetoStep();
         }
 
-        [ConsoleCommand("css_vetoswap", "Give the first veto action to the opposing team (the RPS-winning captain only)")]
+        [ConsoleCommand("css_vetoswap", "Give the first veto action to the opposing team (the captain of the team that chooses who starts)")]
         public void OnVetoSwapCommand(CCSPlayerController? player, CommandInfo? command)
         {
             if (player == null || !isVeto || !isVetoFirstChoicePending) return;
             if (player.UserId != EnsureVetoCaptain(vetoFirstChoiceTeam)) return;
 
-            isVetoFirstChoicePending = false;
-            // The ban order defaults to team1 acting first - only swap it when team1 won
-            // RPS and gave the first action away.
-            if (vetoFirstChoiceTeam == "team1") SwapMapBanOrderTeams();
+            SetVetoStartingTeam(VetoChoiceLogic.OtherTeam(vetoFirstChoiceTeam));
             Team chooserMatchzyTeam = vetoFirstChoiceTeam == "team1" ? matchzyTeam1 : matchzyTeam2;
             Team otherMatchzyTeam = vetoFirstChoiceTeam == "team1" ? matchzyTeam2 : matchzyTeam1;
             Server.PrintToChatAll($"{chatPrefix} {Localizer["matchzy.veto.chosetoswap", chooserMatchzyTeam.teamName, otherMatchzyTeam.teamName]}");

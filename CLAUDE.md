@@ -117,4 +117,5 @@ Définis dans `Events.cs` — sérialisés en JSON et envoyés aux webhooks :
 - Ne jamais hardcoder de chaînes visibles par les joueurs — toujours utiliser les clés i18n
 - Les nouvelles positions spawn coach (par map) vont dans `spawns/coach/`
 - Les événements envoyés à G5API gardent notre format (différent de l'officiel) : `round_end.round_number` commence à 1, `pause_type` vaut `tech` / `tactical` / `admin` / `backup` avec un `side`, les côtés des joueurs sont en majuscules, et `player_death` a toujours un `attacker` (la victime s'il n'y en a pas)
+- Temps morts tactiques : ceux de CS2, suivis chaque seconde dans `TacticalTimeouts.cs` (événement `tactical_timeouts` et pauses `tactical`)
 - La logique sans dépendance à CounterStrikeSharp (`*Logic.cs`, `MatchZySecurity.cs`...) est testée dans `tests/MatchZy.Tests` (`dotnet test tests/MatchZy.Tests`)
