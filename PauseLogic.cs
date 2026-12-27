@@ -57,6 +57,9 @@ namespace MatchZy
             return maxRounds > 0 && roundsPlayed >= maxRounds;
         }
 
+        // Reply to matchzy_pause / matchzy_unpause when nothing was done. G5API reads the reason after "Refused: ".
+        public static string RefusedReply(string reason) => $"[MatchZy] Refused: {reason}";
+
         public static string ToEventName(PauseType type)
         {
             return type switch

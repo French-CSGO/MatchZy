@@ -68,6 +68,7 @@ Most of the commands can also be used using ! prefix instead of . (like !ready)
 - `.endmatch` Ends the current match without a winner: `series_end` is sent, the match gets an end time in the database and the match config cvars are restored. (Alias: `.forceend`). `.endmatch team1` / `.endmatch team2` (or `get5_endmatch team1|team2` from the server console) ends a loaded or running match with that team as the winner (reported with the series score needed to win, e.g. 1-0 in a BO1).
 - `.forcepause` Pauses the match as an admin (Players cannot unpause the admin-paused match). (Alias: `.fp`)
 - `.forceunpause` Force unpauses the match. (Alias: `.fup`)
+- `matchzy_pause` / `matchzy_unpause` (server console / RCON only) Technical pause that only the console or an admin can lift. It is not counted in the teams' technical pauses.
 - `.restore <round>` Restores the backup of provided round number.
 - `.skipveto` / `.sv` Skips the current veto phase.
 - `.roundknife` / `.rk` Toggles the knife round. If disabled, match will directly go from Warmup phase to Live phase.
