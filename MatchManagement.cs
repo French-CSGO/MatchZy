@@ -100,13 +100,13 @@ namespace MatchZy
             string headerName = command.ArgCount > 3 ? command.ArgByIndex(2) : "";
             string headerValue = command.ArgCount > 3 ? command.ArgByIndex(3) : "";
 
-            Log($"[LoadMatchDataCommand] Match setup request received with URL: {url} headerName: {headerName} and headerValue: {headerValue}");
+            Log($"[LoadMatchDataCommand] Match setup request received with URL: {MatchZySecurity.RedactUrl(url)} headerName: {headerName} and headerValue: {MatchZySecurity.RedactSecret(headerValue)}");
 
             if (!IsValidUrl(url))
             {
                 // command.ReplyToCommand($"[LoadMatchDataCommand] Invalid URL: {url}. Please provide a valid URL to load the match!");
                 ReplyToUserCommand(player, Localizer["matchzy.mm.invalidurl", url]);
-                Log($"[LoadMatchDataCommand] Invalid URL: {url}. Please provide a valid URL to load the match!");
+                Log($"[LoadMatchDataCommand] Invalid URL: {MatchZySecurity.RedactUrl(url)}. Please provide a valid URL to load the match!");
                 return;
             }
             try
@@ -121,7 +121,7 @@ namespace MatchZy
                 if (response.IsSuccessStatusCode)
                 {
                     string jsonData = response.Content.ReadAsStringAsync().Result;
-                    Log($"[LoadMatchFromURL] Received following data: {jsonData}");
+                    Log($"[LoadMatchFromURL] Received following data: {MatchZySecurity.RedactJsonSecrets(jsonData)}");
 
                     bool success = LoadMatchFromJSON(jsonData);
                     if (!success)
@@ -257,7 +257,15 @@ namespace MatchZy
             
             JObject jsonDataObject = JObject.Parse(jsonData);
 
+            // Done first, so that the practice settings are reset before the match's cvars and warmup.cfg are applied.
+            if (isPractice || isDryRun)
+            {
+                Log("[LoadMatchFromJSON] Ending practice mode to load the match.");
+                EndPracticeMode();
+            }
+
             string validationError = ValidateMatchJsonStructure(jsonDataObject);
+            bool mapChangesOnLoad = false;
 
             if (validationError != "")
             {
@@ -346,6 +354,7 @@ namespace MatchZy
                 if (IsMapReloadRequiredForGameMode(matchConfig.Wingman) || mapReloadRequired || currentMapName != mapName) 
                 {
                     SetCorrectGameMode();
+                    mapChangesOnLoad = true;
                     ChangeMap(mapName, 0);
                 }
             }
@@ -367,6 +376,7 @@ namespace MatchZy
 
             SetTeamNames();
             UpdatePlayersMap();
+            if (!mapChangesOnLoad) PlacePlayersOnMatchTeams();
             UpdateHostname();
             PublishConnectedPlayersSnapshot();
 
@@ -412,10 +422,40 @@ namespace MatchZy
             SetTeamNames();
         }
 
+        // Moves the match players to their team's side. Players who are not in the match config are left alone.
+        private void PlacePlayersOnMatchTeams()
+        {
+            foreach (var player in playerData.Values.ToList())
+            {
+                PlacePlayerOnMatchTeam(player, "MATCH TEAMS");
+            }
+        }
+
+        // Moves one player to their team's side if the game put them on another one, e.g. the side they had on the previous
+        // map. Only before the match goes live: at halftime MatchZy swaps its sides before the game moves the players.
+        private void EnsurePlayerOnMatchTeam(CCSPlayerController? player, string context)
+        {
+            if (!isMatchSetup || isMatchLive) return;
+            PlacePlayerOnMatchTeam(player, context);
+        }
+
+        private void PlacePlayerOnMatchTeam(CCSPlayerController? player, string context)
+        {
+            if (!IsPlayerValid(player) || player!.IsBot || player.IsHLTV) return;
+            // Players with no team yet (fresh connect) pick one from the team menu.
+            if (player.Team == CsTeam.None) return;
+            if (matchzyTeam1.coach.Contains(player) || matchzyTeam2.coach.Contains(player)) return;
+
+            CsTeam matchTeam = GetPlayerTeam(player);
+            if (matchTeam == CsTeam.None || player.Team == matchTeam) return;
+            Log($"[{context}] {player.PlayerName} is on {player.Team} instead of {matchTeam}, moving them to their team's side.");
+            SwitchPlayerTeam(player, matchTeam);
+        }
+
         public void SetTeamNames()
         {
-            Server.ExecuteCommand($"mp_teamname_1 {reverseTeamSides["CT"].teamName}");
-            Server.ExecuteCommand($"mp_teamname_2 {reverseTeamSides["TERRORIST"].teamName}");
+            Server.ExecuteCommand($"mp_teamname_1 {MatchZySecurity.QuoteForConsole(reverseTeamSides["CT"].teamName)}");
+            Server.ExecuteCommand($"mp_teamname_2 {MatchZySecurity.QuoteForConsole(reverseTeamSides["TERRORIST"].teamName)}");
         }
 
         public void GetCvarValues(JObject jsonDataObject)
@@ -428,6 +468,12 @@ namespace MatchZy
                 {
                     string cvarName = cvarData.Name;
                     string cvarValue = cvarData.Value.ToString();
+
+                    if (!IsAllowedMatchCvar(cvarName, cvarValue, out string reason))
+                    {
+                        Log($"[GetCvarValues] Ignoring cvar {cvarName} from the match config: {reason}");
+                        continue;
+                    }
 
                     var cvar = ConVar.Find(cvarName);
                     matchConfig.ChangedCvars[cvarName] = cvarValue;
@@ -526,7 +572,7 @@ namespace MatchZy
                     coach.Clan = $"[{matchzyTeam2.teamName} COACH]";
                 }
             }
-            Server.ExecuteCommand($"mp_teamname_{teamNum} {teamName};");
+            Server.ExecuteCommand($"mp_teamname_{teamNum} {MatchZySecurity.QuoteForConsole(teamName)};");
         }
 
         public void SwapSidesInTeamData(bool swapTeams) {
@@ -629,7 +675,7 @@ namespace MatchZy
             }
         }
 
-        public void EndSeries(string? winnerName, int restartDelay, int t1score, int t2score)
+        public void EndSeries(string? winnerName, int restartDelay)
         {
             long matchId = liveMatchId;
             (int team1Score, int team2Score) = (matchzyTeam1.seriesScore, matchzyTeam2.seriesScore);
@@ -643,11 +689,13 @@ namespace MatchZy
             }
 
             string winnerTeam = (winnerName == null) ? "none" : matchzyTeam1.seriesScore > matchzyTeam2.seriesScore ? "team1" : "team2";
+            // Side of the winning team: 3 for CT, 2 for T.
+            string winnerSide = winnerTeam == "none" ? "none" : reverseTeamSides["CT"] == (winnerTeam == "team1" ? matchzyTeam1 : matchzyTeam2) ? "3" : "2";
 
             var seriesResultEvent = new MatchZySeriesResultEvent()
             {
                 MatchId = matchId,
-                Winner = new Winner(t1score > t2score && reverseTeamSides["CT"] == matchzyTeam1 ? "3" : "2", winnerTeam),
+                Winner = new Winner(winnerSide, winnerTeam),
                 Team1SeriesScore = team1Score,
                 Team2SeriesScore = team2Score,
                 TimeUntilRestore = 10,

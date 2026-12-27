@@ -595,6 +595,11 @@ namespace MatchZy
                     ChangeMap(nextMap, 3);
                 });
             }
+            else
+            {
+                // The map does not change: apply the sides chosen in the veto right away.
+                PlacePlayersOnMatchTeams();
+            }
             isWarmup = true;
             readyAvailable = true;
             isPreVeto = false;

@@ -1,5 +1,17 @@
 # MatchZy Changelog
 
+# 0.8.25
+
+#### December 27, 2026
+
+- Fixed series with a drawn map: a BO3 with a draw could end past its last map and crash the end of match, and a BO1/BO2 draw is now a tie. The winner announced is the winner of the series, not of the last map, and the winner's side in the `series_end` event is now correct.
+- Fixed players being left on the wrong side after a map change, a veto without map change or a reconnection: they are moved to their team's side until the match is live. Coaches and players who are not in the match config are left alone.
+- Loading a match while the server is in practice mode or in a dry run now ends it properly.
+- Security: the `cvars` of a match config (or of a backup) can now only set convars and MatchZy settings. Commands (`quit`, `exec`, `matchzy_loadmatch_url`...), values with a quote, `;` or a line break, `rcon_password` and `matchzy_everyone_is_admin` are ignored, with a log line.
+- Security: API keys, passwords and URL query strings no longer appear in the logs.
+- Fixed team names with spaces being cut in `mp_teamname_1` / `mp_teamname_2`.
+- Added unit tests (`dotnet test tests/MatchZy.Tests`).
+
 # 0.8.24
 
 #### September 25, 2026

@@ -79,6 +79,11 @@ public partial class MatchZy
                     playerReadyStatus[player.UserId.Value] = true;
                 }
             }
+            // The game may keep the side the player had on the previous map, and can move them again shortly after they connect.
+            EnsurePlayerOnMatchTeam(player, "FULL CONNECT");
+            CCSPlayerController connectedPlayer = player;
+            AddTimer(3.0f, () => EnsurePlayerOnMatchTeam(connectedPlayer, "FULL CONNECT +3s"));
+
             // May not be required, but just to be on safe side so that player data is properly updated in dictionaries
             // Update: Commenting the below function as it was being called multiple times on map change.
             // UpdatePlayersMap();

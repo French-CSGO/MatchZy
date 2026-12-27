@@ -15,7 +15,7 @@ namespace MatchZy
 
             if (!IsValidUrl(url))
             {
-                Log($"[RemoteLogURLCommand] Invalid URL: {url}. Please provide a valid URL!");
+                Log($"[RemoteLogURLCommand] Invalid URL: {MatchZySecurity.RedactUrl(url)}. Please provide a valid URL!");
                 return;
             }
 

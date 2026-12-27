@@ -91,7 +91,7 @@ namespace MatchZy
                 string capturedUrl = demoUploadURL;
                 string capturedHeaderKey = demoUploadHeaderKey;
                 string capturedHeaderValue = demoUploadHeaderValue;
-                Log($"[StopDemoRecording] Demo upload config — URL: \"{capturedUrl}\" HeaderKey: \"{capturedHeaderKey}\" HeaderValue: \"{(string.IsNullOrEmpty(capturedHeaderValue) ? "" : "***")}\"");
+                Log($"[StopDemoRecording] Demo upload config — URL: \"{MatchZySecurity.RedactUrl(capturedUrl)}\" HeaderKey: \"{capturedHeaderKey}\" HeaderValue: \"{(string.IsNullOrEmpty(capturedHeaderValue) ? "" : "***")}\"");
                 Task.Run(async () =>
                 {
                     await Task.Delay(demoUploadDelay * 1000);

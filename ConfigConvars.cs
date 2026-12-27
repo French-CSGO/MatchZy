@@ -157,7 +157,7 @@ namespace MatchZy
             if (url.Trim() == "") return;
             if (!IsValidUrl(url))
             {
-                Log($"[MatchZyDemoUploadURL] Invalid URL: {url}. Please provide a valid URL for uploading the demo!");
+                Log($"[MatchZyDemoUploadURL] Invalid URL: {MatchZySecurity.RedactUrl(url)}. Please provide a valid URL for uploading the demo!");
                 return;
             }
             demoUploadURL = url;
@@ -313,7 +313,7 @@ namespace MatchZy
             if (url.Trim() == "") return;
             if (!IsValidUrl(url))
             {
-                Log($"[MatchZyBackupUploadURL] Invalid URL: {url}. Please provide a valid URL for uploading the backup!");
+                Log($"[MatchZyBackupUploadURL] Invalid URL: {MatchZySecurity.RedactUrl(url)}. Please provide a valid URL for uploading the backup!");
                 return;
             }
             backupUploadURL = url;
