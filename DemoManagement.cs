@@ -23,6 +23,43 @@ namespace MatchZy
         public bool isDemoRecordingEnabled = true;
         public int demoUploadDelay = 10;
 
+        // Going live runs mp_restartgame, and a recording started before that restart is lost. So the demo is started at the
+        // first round start after the restart (or by a fallback timer if that round start does not come).
+        private DateTime? demoStartNotBefore;
+        private CounterStrikeSharp.API.Modules.Timers.Timer? demoStartFallbackTimer;
+
+        public void StartDemoRecordingAfterRestart(float restartDelaySeconds)
+        {
+            demoStartFallbackTimer?.Kill();
+            // The round start from mp_warmup_end comes right away; the one after the restart comes restartDelaySeconds later.
+            demoStartNotBefore = DateTime.Now.AddSeconds(Math.Max(0, restartDelaySeconds - 0.25));
+            demoStartFallbackTimer = AddTimer(restartDelaySeconds + 5.0f, () =>
+            {
+                demoStartFallbackTimer = null;
+                if (demoStartNotBefore == null) return;
+                Log("[StartDemoRecordingAfterRestart] No round start after the restart, starting the demo now.");
+                demoStartNotBefore = null;
+                if (isMatchLive) StartDemoRecording();
+            });
+        }
+
+        // Called on round start.
+        public void StartPendingDemoRecording()
+        {
+            if (demoStartNotBefore == null || DateTime.Now < demoStartNotBefore) return;
+            demoStartNotBefore = null;
+            demoStartFallbackTimer?.Kill();
+            demoStartFallbackTimer = null;
+            if (isMatchLive) StartDemoRecording();
+        }
+
+        public void CancelPendingDemoRecording()
+        {
+            demoStartNotBefore = null;
+            demoStartFallbackTimer?.Kill();
+            demoStartFallbackTimer = null;
+        }
+
         public void StartDemoRecording()
         {
             if (!isDemoRecordingEnabled)
@@ -57,21 +94,36 @@ namespace MatchZy
                 // Relative to csgo/: StopDemoRecording resolves it again.
                 string tempDemoPath = DemoFileLocator.NormalizeDemoPath(demoPath) + demoFileName;
                 activeDemoFile = tempDemoPath;
-                // tv_record gets the absolute path. A relative one lands in the first Game search
-                // path, which is csgo/addons/metamod/ on Metamod servers.
-                string fullPath = DemoFileLocator.TvRecordPath(Server.GameDirectory, demoPath, demoFileName);
-                Log($"[StartDemoRecoding] Starting demo recording, path: {fullPath}");
-                Server.ExecuteCommand($"tv_record {DemoFileLocator.TvRecordArgument(fullPath)}");
+                // Write the demo while recording, so less of it is lost if the server crashes.
+                if (ConVar.Find("tv_record_immediate") != null) Server.ExecuteCommand("tv_record_immediate 1");
+                Log($"[StartDemoRecoding] Starting demo recording, path: {tempDemoPath}");
+                TvRecord(tempDemoPath);
                 isDemoRecording = true;
             }
             catch (Exception ex)
             {
                 Log($"[StartDemoRecording - FATAL] Error: {ex.Message}. Starting demo recording with path. Name: {demoFileName}");
                 // This is to avoid demo loss in any case of exception
-                Server.ExecuteCommand($"tv_record {demoFileName}");
+                activeDemoFile = demoFileName;
+                TvRecord(demoFileName);
                 isDemoRecording = true;
             }
 
+        }
+
+        // tv_record with an absolute path (see CsgoPathArg).
+        private void TvRecord(string csgoRelativePath)
+        {
+            string fullPath = CsgoFullPath(csgoRelativePath);
+            Server.ExecuteCommand($"tv_record {CsgoPathArg(csgoRelativePath)}");
+
+            AddTimer(5.0f, () =>
+            {
+                if (isDemoRecording && !File.Exists(fullPath))
+                {
+                    Log($"[StartDemoRecording] Demo file was not created: {fullPath}. Check the console for CDemoFile errors.");
+                }
+            });
         }
 
         public void StopDemoRecording(float delay, string activeDemoFile, long liveMatchId, int currentMapNumber)
@@ -80,6 +132,11 @@ namespace MatchZy
             IReadOnlyList<string> demoPaths = DemoFileLocator.CandidatePaths(Server.GameDirectory, activeDemoFile);
             (int t1score, int t2score) = GetTeamsScore();
             int roundNumber = t1score + t2score;
+            // Captured now: at series end the match config's upload settings are restored before the upload below runs.
+            string uploadUrl = demoUploadURL;
+            string uploadHeaderKey = demoUploadHeaderKey;
+            string uploadHeaderValue = demoUploadHeaderValue;
+            int uploadDelay = demoUploadDelay;
             AddTimer(delay, () =>
             {
                 if (isDemoRecording)
@@ -88,16 +145,13 @@ namespace MatchZy
                 }
                 isDemoRecording = false;
                 // Use Task.Delay instead of AddTimer so the upload survives a map change
-                string capturedUrl = demoUploadURL;
-                string capturedHeaderKey = demoUploadHeaderKey;
-                string capturedHeaderValue = demoUploadHeaderValue;
-                Log($"[StopDemoRecording] Demo upload config — URL: \"{MatchZySecurity.RedactUrl(capturedUrl)}\" HeaderKey: \"{capturedHeaderKey}\" HeaderValue: \"{(string.IsNullOrEmpty(capturedHeaderValue) ? "" : "***")}\"");
+                Log($"[StopDemoRecording] Demo upload config — URL: \"{MatchZySecurity.RedactUrl(uploadUrl)}\" HeaderKey: \"{uploadHeaderKey}\" HeaderValue: \"{(string.IsNullOrEmpty(uploadHeaderValue) ? "" : "***")}\"");
                 Task.Run(async () =>
                 {
-                    await Task.Delay(demoUploadDelay * 1000);
+                    await Task.Delay(uploadDelay * 1000);
                     // Demos recorded by older builds (relative tv_record path) are in csgo/addons/metamod/.
                     string demoPath = demoPaths.FirstOrDefault(File.Exists) ?? demoPaths[0];
-                    await UploadFileAsync(demoPath, capturedUrl, capturedHeaderKey, capturedHeaderValue, liveMatchId, currentMapNumber, roundNumber);
+                    await UploadFileAsync(demoPath, uploadUrl, uploadHeaderKey, uploadHeaderValue, liveMatchId, currentMapNumber, roundNumber);
                 });
             });
         }

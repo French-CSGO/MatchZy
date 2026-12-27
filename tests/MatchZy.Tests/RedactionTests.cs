@@ -19,6 +19,15 @@ public class RedactionTests
     public void RedactSecret(string value, string expected) => Assert.Equal(expected, MatchZySecurity.RedactSecret(value));
 
     [Theory]
+    [InlineData("rcon_password hunter2", "rcon_password <redacted>")]
+    [InlineData("sv_password scrim", "sv_password <redacted>")]
+    [InlineData("matchzy_remote_log_header_value Bearer abc", "matchzy_remote_log_header_value <redacted>")]
+    [InlineData("  mp_restartgame 1 ", "mp_restartgame 1")]
+    [InlineData("status", "status")]
+    [InlineData("rcon_password", "rcon_password")]
+    public void RedactConsoleCommand(string command, string expected) => Assert.Equal(expected, MatchZySecurity.RedactConsoleCommand(command));
+
+    [Theory]
     [InlineData("matchzy_remote_log_header_value", true)]
     [InlineData("get5_demo_upload_header_value", true)]
     [InlineData("sv_password", true)]
@@ -26,12 +35,4 @@ public class RedactionTests
     [InlineData("matchzy_remote_log_url", false)]
     [InlineData("hostname", false)]
     public void IsSecretCvar(string name, bool expected) => Assert.Equal(expected, MatchZySecurity.IsSecretCvar(name));
-
-    [Fact]
-    public void RedactJsonSecrets()
-    {
-        string json = "{\"matchid\":1,\"cvars\":{\"get5_remote_log_header_key\":\"Authorization\",\"get5_remote_log_header_value\": \"KEY\",\"sv_password\":\"a\\\"b\"}}";
-        string redacted = MatchZySecurity.RedactJsonSecrets(json);
-        Assert.Equal("{\"matchid\":1,\"cvars\":{\"get5_remote_log_header_key\":\"Authorization\",\"get5_remote_log_header_value\": \"<redacted>\",\"sv_password\":\"<redacted>\"}}", redacted);
-    }
 }

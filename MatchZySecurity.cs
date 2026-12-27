@@ -15,19 +15,22 @@ namespace MatchZy
             "matchzy_allow_force_ready", "get5_allow_force_ready",
             "matchzy_autostart_mode",
             "matchzy_demo_name_format", "matchzy_demo_path", "matchzy_demo_recording_enabled",
-            "matchzy_demo_upload_delay",
+            "matchzy_demo_upload_delay", "matchzy_kick_on_series_end",
             "matchzy_demo_upload_url", "matchzy_demo_upload_header_key", "matchzy_demo_upload_header_value",
             "get5_demo_upload_url", "get5_demo_upload_header_key", "get5_demo_upload_header_value",
             "matchzy_remote_backup_url", "matchzy_remote_backup_header_key", "matchzy_remote_backup_header_value",
             "get5_remote_backup_url", "get5_remote_backup_header_key", "get5_remote_backup_header_value",
             "matchzy_remote_log_url", "matchzy_remote_log_header_key", "matchzy_remote_log_header_value",
             "get5_remote_log_url", "get5_remote_log_header_key", "get5_remote_log_header_value",
-            "matchzy_kick_when_no_match_loaded", "matchzy_kick_on_series_end", "matchzy_whitelist_enabled_default",
+            "matchzy_kick_when_no_match_loaded", "matchzy_whitelist_enabled_default",
             "matchzy_knife_enabled_default", "matchzy_playout_enabled_default",
             "matchzy_max_saved_last_grenades", "matchzy_save_nades_as_global_enabled",
             "matchzy_minimum_ready_required",
             "matchzy_pause_after_restore", "matchzy_use_pause_command_for_tactical_pause",
             "matchzy_reset_cvars_on_series_end", "matchzy_stop_command_available",
+            "matchzy_time_to_start", "get5_time_to_start", "matchzy_time_to_start_veto", "get5_time_to_start_veto",
+            "matchzy_ready_mode", "matchzy_join_start_delay",
+            "matchzy_max_tech_pauses", "get5_max_tech_pauses", "matchzy_tech_pause_time", "get5_tech_pause_time", "get5_allow_technical_pause",
         };
 
         // Never settable from a match config, even though they are real convars / MatchZy settings.
@@ -121,18 +124,48 @@ namespace MatchZy
             return string.IsNullOrEmpty(value) ? "" : "<redacted>";
         }
 
-        private static readonly Regex JsonSecretRegex = new("\"(\\w*(?:header_value|password|token)\\w*)\"(\\s*:\\s*)\"(?:[^\"\\\\]|\\\\.)*\"", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        // A match config holds the match's API key in its *_header_value cvars, so hide these values before logging it.
-        public static string RedactJsonSecrets(string json)
+        // For audit logs of console commands: keep the command name, drop the arguments when the command sets a secret.
+        public static string RedactConsoleCommand(string commandLine)
         {
-            return JsonSecretRegex.Replace(json, "\"$1\"$2\"<redacted>\"");
+            string trimmed = commandLine.Trim();
+            int space = trimmed.IndexOfAny(new[] { ' ', '\t' });
+            string name = space < 0 ? trimmed : trimmed[..space];
+            return IsSecretCvar(name) && space >= 0 ? $"{name} <redacted>" : trimmed;
         }
 
         // Quotes a text (e.g. a team name) as one argument of a console command.
         public static string QuoteForConsole(string value)
         {
             return $"\"{value.Replace("\"", "").Replace("\r", "").Replace("\n", "")}\"";
+        }
+
+        private static readonly Regex AdminFlagRegex = new(@"^@[a-z0-9_]+/([a-z0-9_]+|\*)$", RegexOptions.Compiled);
+
+        // MatchZy admins.json values can list CSSharp flags, e.g. "@css/config @css/map" or "@css/config,@css/chat".
+        // Only tokens shaped like a flag (@domain/name) count; anything else (a name, a label like "@owner") is ignored.
+        public static List<string> GetAdminFlags(string? role)
+        {
+            if (string.IsNullOrWhiteSpace(role)) return new();
+            return role.Split(new[] { ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(flag => flag.ToLowerInvariant())
+                .Where(flag => AdminFlagRegex.IsMatch(flag))
+                .ToList();
+        }
+
+        public static bool AdminFlagsGrant(List<string> adminFlags, IEnumerable<string> requiredPermissions)
+        {
+            if (adminFlags.Contains("@css/root")) return true;
+            foreach (string permission in requiredPermissions)
+            {
+                string required = permission.ToLowerInvariant();
+                foreach (string flag in adminFlags)
+                {
+                    if (flag == required) return true;
+                    // Domain wildcard, e.g. "@css/*" grants "@css/config"
+                    if (flag.EndsWith("/*") && required.StartsWith(flag[..^1])) return true;
+                }
+            }
+            return false;
         }
     }
 }

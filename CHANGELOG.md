@@ -1,5 +1,17 @@
 # MatchZy Changelog
 
+# 0.9.3 (French-CSGO)
+
+#### December 27, 2026
+
+- Merged the official MatchZy 0.9.3 (see the 0.9.0 to 0.9.3 entries below) and kept the French-CSGO additions: rock-paper-scissors and `.vetostart` / `.vetoswap`, veto and match simulation, READY clan tags, extra player statistics and KAST, `player_connect` / `player_disconnect` / `game_round_live` events, whitelist and admin kick bypass, `matchzy_kick_on_series_end`, `matchzy_demo_upload_delay`, demo and round backup lookup on Metamod servers, workshop maps in backups and display names of maps.
+- **Requires CounterStrikeSharp v369 or newer** (.NET 10).
+- The live events keep the format G5API reads, which differs from the official one: `round_end.round_number` starts at 1 (official: 0), a technical pause is sent as `tech` (official: `technical`), pauses have a `side`, player sides are upper case, and `player_death` without an attacker has the victim as `attacker` (official: null).
+- Fixed the extra player statistics (knife kills, first kills, KAST...) of the second and later maps of a series including those of the previous maps.
+- Fixed `matchzy_kick_on_series_end 1` having no effect (only `true` worked).
+- A captain who leaves during rock-paper-scissors or the `.vetostart` / `.vetoswap` choice is now replaced by a teammate.
+- The rock-paper-scissors messages are translated in every language.
+
 # 0.8.25
 
 #### December 27, 2026
@@ -48,6 +60,108 @@
 
 - Added new per-player statistics tracked and stored in the database: `bomb_plants`, `bomb_defuses`, `knife_kills`, `friendlies_flashed`, `teamkill`, `suicide`, `first_kill_t`, `first_kill_ct`, `first_death_t`, `first_death_ct`.
 - These statistics are also included in G5 API event payloads (`PlayerStats` instance).
+
+# 0.9.3
+
+### November 13, 2026
+
+- Fixed loading a match while practice mode (`.prac`) or a dry run was on. Practice mode now ends as with `.exitprac`, and the match loads normally. Before, practice settings stayed on in the match (players spawned with free grenades every round, also in the knife round and the live match), and practice commands such as `.bot` and `.god` kept working in its warmup. If the match changed the map, the server went back to practice mode after the map change, and `.ready` did nothing. When loading a match fails during practice, the server goes back to warmup as before, now without the practice settings.
+- Updated SmokeGrenadeProjectile_Create Signature and fixed the rethrow velocity to repeat the original throw.
+
+# 0.9.2
+
+### October 18, 2026
+
+- Fixed round restores not working after the October 14th update. 
+- Added override CFGs for the other CFGs MatchZy executes, like the existing `live_override.cfg` / `live_wingman_override.cfg`: `config_override.cfg`, `warmup_override.cfg`, `knife_override.cfg`, `prac_override.cfg`, `dryrun_override.cfg` and `sleep_override.cfg` in `cfg/MatchZy`. MatchZy executes `<name>_override.cfg` right after `<name>.cfg` (also when `<name>.cfg` is missing and the default config in the code is used), so put your own settings there: updates overwrite the shipped CFGs, but not the override CFGs. To reload `config.cfg` and `config_override.cfg` by hand, run `exec MatchZy/config.cfg; execifexists MatchZy/config_override.cfg`.
+- The release no longer contains `live_override.cfg` and `live_wingman_override.cfg` (they were empty), so extracting an update no longer overwrites them. MatchZy executes the override CFGs itself now, and `live.cfg` / `live_wingman.cfg` no longer `exec` them, so a missing override CFG doesn't log an error.
+- Fixed `mp_overtime_enable` and `mp_match_can_clinch` set in `live_override.cfg` / `live_wingman_override.cfg` being reset to the `live.cfg` / `live_wingman.cfg` values when the match went live with playout off, or when `.playout` was turned off.
+
+# 0.9.1
+
+#### October 3, 2026
+
+- Added `matchzy_ready_mode` (default 0 = players type `.ready`). With `1`, joining is ready in a loaded match: a team is ready once `min_players_to_ready` of its players have joined their side, and the match starts on its own `matchzy_join_start_delay` (default 10) seconds after everyone has joined. Together with `matchzy_time_to_start`, a team that does not join in time forfeits, or the series ends in a tie.
+- Added `matchzy_time_to_start` and `matchzy_time_to_start_veto` (Get5's `get5_time_to_start` / `get5_time_to_start_veto`, which also work): in a loaded match, teams have this many seconds to ready up. When the time runs out, a team that is not ready forfeits the series, or the series ends in a tie if neither team is ready. Reminders are printed as in Get5. Admins can add time with `.addreadytime <seconds>` / `get5_add_ready_time`. Off by default.
+- Added technical pause limits as in Get5: `matchzy_max_tech_pauses` (`get5_max_tech_pauses`) technical pauses per team per map, and after `matchzy_tech_pause_time` (`get5_tech_pause_time`) seconds any one team can `.unpause` (until then both teams have to; the pause does not end on its own). A pause counts once it takes effect in freeze time, and the pausing team can cancel it before that. Players see a countdown. Both default to 0, which keeps the current behaviour. **Removed** `matchzy_max_tech_pauses_allowed` and `matchzy_tech_pause_duration`, which never had an effect. If your `config.cfg` still has them, delete those lines; until then the server logs them as unknown commands, which is harmless. `get5_allow_technical_pause` works as `matchzy_enable_tech_pause`. Round backups store the technical pauses used. As in Get5, they are only restored from a backup of another match or map, or when the match is not live (e.g. after a server restart). Restoring a round of the live map keeps the current counts, so restoring doesn't give pauses back.
+- Added the events `game_paused` / `game_unpaused` (team1 / team2 / none, pause type technical / admin / backup), `round_start`, `player_death`, `bomb_planted`, `bomb_defused`, `backup_loaded` and `player_disconnect`, in Get5's format, so G5API records pauses, the kill feed and bomb plants, and removes them again for rounds undone by a round restore. The round and kill events are sent only while the match is live (coach deaths are not sent); `player_disconnect` is sent when a player (not a bot) leaves while a match is loaded. MatchZy never sent `player_disconnect` before.
+- A series won by forfeit (the time to start running out, or `get5_endmatch team1|team2`) reports the winner with the series score needed to win (e.g. 1-0 in a BO1, 2-x in a BO3), in `series_end` and the database. With an unchanged score such as 0-0, G5V showed the forfeit as a tie.
+- Fixed bomb plants and defuses always being 0 in the player stats sent with `round_end` (and so on G5V). They are now counted while the match is live, stored in round backups (a round restore rolls them back) and reset each map.
+- Fixed loading a match on the map the server is already on, and matches with a map veto (which do not change map when loaded): players already on the server are now moved to their match team. Before, they stayed on whatever side they were on, so the ready-up counted the wrong players. Loading a match also clears ready flags left from before (e.g. `.ready` typed in a pug warmup) and unpauses the game if it is paused.
+- **Changed:** `round_end` now follows Get5: `round_number` is the number of rounds played when the round started (0 for the first round, previously 1), matching the round's other events and the backup file numbers, and `round_time` is the milliseconds since freeze time ended (previously always 0). G5API does not use either field; other tools that read `round_number` from `round_end` will see it one lower than before.
+
+# 0.9.0
+
+#### October 1, 2026
+
+- **Requires CounterStrikeSharp v369 or newer** (.NET 10). Built against, and bundled with, CounterStrikeSharp v376.
+- The release no longer contains `cfg/MatchZy/admins.json`, `database.json`, `savednades.json` and `whitelist.cfg`. MatchZy creates them when they are first needed, so extracting an update no longer overwrites admins, MySQL settings, saved lineups or the whitelist (the shipped `admins.json` also made the plugin author an admin on new installs).
+- Security: a match config's `cvars` can only set real convars and MatchZy/Get5 settings with plain values. Console commands, action commands (such as `matchzy_loadmatch_url`), `rcon_password` and `matchzy_everyone_is_admin` are ignored and logged. Team names from backups are sanitized.
+- Security: auth headers, URL credentials/query strings and downloaded match configs/backups are no longer written to the logs.
+- MatchZy `admins.json` values can now list flags (e.g. `"@css/config @css/map"`) to limit an admin. An empty value still means full admin. **Changed:** an entry with a flag, such as `"@css/config"`, used to be a full admin and is now limited to that flag.
+- `!rcon` / `css_rcon` uses are logged (secret values are hidden).
+- `.rmap` needs `@css/map`.
+- Fixed a drawn map breaking a series (the next map lookup ran past the map list, so the series never ended). Drawn maps count as played, and a series is clinched once the trailing team can no longer catch up.
+- Fixed pugs/scrims that end in a draw announcing "Draw has won the match".
+- Fixed `map_result` / `series_end` reporting the wrong winning side, and a draw as a team2 win. A draw is now side `"0"` / team `"none"`.
+- Fixed `round_end` `winner.team` being the team ahead on score instead of the team that won the round.
+- Fixed `series_end` naming the last map's winner instead of the series winner when all maps are played.
+- **Changed:** `get5_endmatch` / `.endmatch` / `.forceend` now follow Get5: without an argument the match is cancelled, `get5_endmatch team1|team2` makes that team win. `map_result` (if a map is live) and `series_end` are sent,the database gets an end time (empty winner when cancelled), and the match config cvars are restored.
+- `.restart` gives the abandoned match an end time in the database.
+- **Changed:** `skip_veto` defaults to `false` like Get5: a `maplist` larger than `num_maps` is vetoed unless `"skip_veto": true` is set.
+- Added the Get5 match config fields `veto_first` (team1, team2, random) and `side_type` (standard, always_knife, never_knife, random).
+- Match configs accept `"players"` as an array of SteamID64s, and `1`/`0` for `skip_veto`, `clinch_series` and `wingman`. A `matchid` must be between 0 and 2147483647 (the database column is an INT); `num_maps` below 1and teams without a name are refused.
+- Fixed the previous match's veto deciding who starts the next match's veto.
+- Fixed the veto hanging when a captain leaves or changes team: a teammate takes over, or the veto is aborted when the team is empty.
+- **Changed:** `map_picked` / `side_picked` `map_number` is 0-based like the other events.
+- Fixed the remote log URL from config.cfg being dropped when a match was loaded. Remote log settings from a match config's `cvars` now only apply to that match.
+- Fixed `matchzy_removeplayer` only searching team1's roster.
+- Fixed knife maps starting with the sides left over from the previous map.
+- Fixed disconnect cleanup being skipped for spectators, and the pause state not being cleared when a match is reset.
+- Database: each write uses its own connection instead of one shared connection used by overlapping writes (which lost data at the end of a map). Writes run in the order they happen in the game, so the map CSV always includes the last round. SQLite waits up to 30s for a lock and uses WAL mode.
+- Database: a player row the database rejects no longer stops the rest of the team from being written.
+- Database: a match config `matchid` that was already used reopens that match (end time and winner cleared) instead of failing, which left the map row missing and, on MySQL, made every player stats row fail.
+- Demos and round backups are written with absolute `csgo/` paths, since relative paths resolve under `csgo/addons/metamod` when Metamod is installed (PR #411 by @ehwhattaugonnado). A warning is logged if a demo file is not created, and `matchzy_demo_path ""` no longer errors.
+- Demos: recording starts at the first round after the going-live restart; started before it (as before), the recording could be lost. `tv_record_immediate 1` is set when the convar exists.
+- Demos: fixed no demo being recorded for the rest of the session after a map change made outside MatchZy (another plugin or `changelevel`), which left MatchZy thinking a recording was still running.
+- Demo upload streams the file instead of loading it into memory (files over 2 GB failed), with a 30 minute timeout instead of 100 seconds.
+- Fixed a possible server crash when a player who is not in a loaded match joins a team (they were moved to team "None"); they are now moved to spectator. Team moves during match setup and veto check that the player is still connected, and players moved to spectator are killed first.
+- Round restore: coaches are kept after a restore.
+- Round restore: the round data is written to MatchZy's own file before loading, so a leftover round file from another match with the same id is never loaded instead. A backup whose round data was cut off (copied while the server was writing it) falls back to the server's own file for that round, or is refused with a message.
+- Round restore: "Backup restored successfully" and the pause after a restore now happen when the round is actually loaded (they came first when the match had to go live first). A restore requested during warmup says it is queued instead of "loaded successfully".
+- Round backups: if the server's round file is still being written when the backup is made, it is read again 2 seconds later, and the backup is uploaded once complete.
+- Chat commands that take arguments (`.map`, `.team1`, `.rcon`, `.restore`, `.ln`, ...) match the exact command word, so e.g. `.mapx` or `.info` no longer run `.map` or `.in`. When `.` is also a CounterStrikeSharp chat trigger, commands are no longer run twice.
+- MatchZy settings set in a match config's `cvars` (e.g. `matchzy_kick_when_no_match_loaded`, demo and backup upload settings) are restored at series end like other cvars; they used to stay on the server.
+- On/off MatchZy settings accept `1` / `0` as well as `true` / `false` (`1` could not turn a setting on), and setting values in quotes work (the quotes made match config `cvars` for MatchZy settings fail). An empty `matchzy_admin_chat_prefix` resets the admin prefix instead of the normal one.
+- `get5_status` reports each team's side as `ct` / `t`, whether that team is ready, and its number of connected players (it reported `terrorist`, one ready flag for everyone and -1).
+- Practice: saved lineups are written with a `.` decimal separator on every server locale (and older files with `,` still load). `.importnade` refuses codes with invalid numbers, and a lineup with an invalid position no longer errors on load.
+- Team names with spaces are shown in full on the scoreboard (`mp_teamname` was not quoted).
+- Events are sent through one shared HTTP client (60s timeout).Only failed events are logged with their payload.
+- Practice: switching team with `.t` / `.ct` / `.spec` no longer adds a death (and a lost point) on the scoreboard.
+- MySQL: `matchzy_stats_maps.winner` is widened to 255 characters (also on existing tables); with 16, a longer team name made the map end write fail. The series score is still written if the map row update fails.
+- A restore that is refused (incomplete round data) no longer changes the running match, and a refused queued restore no longer leaves the server in warmup with everyone ready.
+- `.forceend` / `get5_endmatch` / `.restart` right after a series ended no longer overwrite its winner, and between maps of a series they no longer report an unplayed map.
+- Practice: `.loadnade` works for lineups added with `.importnade` (they have no grenade type).
+- Fixed match config cvars (and the coach's spectator settings) being restored as `True`/`False` or with locale-specific decimals; they are now restored as `1`/`0` and invariant numbers. Fixed 64-bit float convars being read as 32-bit, and setting a bool convar to `0` directly failing.
+- Practice: fixed `.rethrow` / `.throwindex` for smokes, HE grenades, molotovs and decoys ("Invalid function pointer"). Their signatures are now in `addons/counterstrikesharp/gamedata/matchzy.json` (updated for the current CS2 build), and if one cannot be resolved the grenade is created through the entity API instead.
+- Practice: rethrown smokes now fly (they dropped at the spawn point) and are no longer recorded into the grenade history again. Rethrows use the recorded spin instead of the linear velocity.
+- Practice: grenades are recorded with their launch velocity (it could be read as 0 right after the throw), and the server log says why when a thrown grenade is not recorded.
+- Practice: fixed a possible server crash on `.t` / `.ct` / `.spec` and `.fas`: the player is now killed first and moved to the new team on the next frame. Using `.t` / `.ct` on the team you are already on no longer switches (a dead player is respawned). Joining a team from spectator still needs the team menu.
+- Practice: fixed a possible server crash when a crouching bot was kicked right after being spawned.
+- Bots are now kicked one by one by user id instead of with `bot_kick`, which also kicked the CSTV bot and stopped GOTV and the demo recording (practice, dryrun, warmup, map changes). `bot_kick` was removed from `warmup.cfg`.
+- Practice: `.bot`, `.crouchbot`, `.boost` and `.crouchboost` refuse to run on servers started with `-nobots` (they created invisible bots that could still be shot).
+- Practice: `.ff` while a fast forward is running no longer freezes players, and ending practice during `.ff` resets `host_timescale`.
+- Practice: `.timer` stops when practice ends or the player leaves.
+- Practice: `.listnades`, `.loadnade`, `.delnade` and `.importnade` work before any lineup has been saved.
+- Practice: best/worst spawn commands no longer error when no spawns were collected.
+- Practice: `.savenade` stores the real position (it was 4 units higher).
+- Practice: `.last`, `.back`, `.loadpos` and `.loadnade` keep the player model upright when the saved angle looks steeply up or down, and no longer move dead players or spectators.
+- Practice: molotov/incendiary burn times are shown again, per grenade (`molotov_detonate` has no entity id, so the time was never found).
+- Practice: team damage no longer kicks or punishes players (`mp_autokick 0`, `mp_tkpunish 0` in prac.cfg).
+- Practice: `.delay 0` clears a grenade delay, and `.delay` without any thrown grenade no longer errors.
+- Practice: `.bot` / `.crouchbot` / `.boost` / `.crouchboost` add exactly one bot on the other team. They used to add two bots, or one on the player's own team: `bot_join_team` before `bot_add` spawned an extra bot, `bot_quota_mode fill` counted humans, and the claim took any new bot. prac.cfg now uses `bot_quota_mode normal`, `bot_quota` is pinned to the tracked bots, the claim prefers the requested team and waits briefly for it, and extra bots are kicked.
+- Practice: `.bot` typed several times in a row adds one bot for each, placed where the player stood when typing it.
+- Practice: no bot is added when the server is full while CSTV is connected (it would take the CSTV slot).
 
 # 0.8.15
 
