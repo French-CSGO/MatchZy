@@ -3,13 +3,13 @@
 ## Vue d'ensemble
 
 Plugin CS2 (Counter-Strike 2) pour la gestion de matchs compétitifs.
-Écrit en C# sur CounterStrikeSharp API (.NET 8.0).
-Fork French-CSGO — version 0.8.18+.
+Écrit en C# sur CounterStrikeSharp API (.NET 10).
+Fork French-CSGO — version 0.9.3+ (base officielle 0.9.3).
 
 ## Stack technique
 
-- **Langage** : C# (.NET 8.0, nullable enabled, implicit usings)
-- **Framework plugin** : CounterStrikeSharp.API v1.0.342
+- **Langage** : C# (.NET 10, nullable enabled, implicit usings)
+- **Framework plugin** : CounterStrikeSharp.API v1.0.376 (v369 minimum sur les serveurs)
 - **ORM** : Dapper v2.1.15
 - **BDD** : SQLite (défaut) via Microsoft.Data.Sqlite + MySqlConnector (optionnel)
 - **Sérialisation** : Newtonsoft.Json v13
@@ -116,3 +116,5 @@ Définis dans `Events.cs` — sérialisés en JSON et envoyés aux webhooks :
 - Les messages affichés aux joueurs passent par le système de localisation (`lang/`)
 - Ne jamais hardcoder de chaînes visibles par les joueurs — toujours utiliser les clés i18n
 - Les nouvelles positions spawn coach (par map) vont dans `spawns/coach/`
+- Les événements envoyés à G5API gardent notre format (différent de l'officiel) : `round_end.round_number` commence à 1, `pause_type` vaut `tech` / `tactical` / `admin` / `backup` avec un `side`, les côtés des joueurs sont en majuscules, et `player_death` a toujours un `attacker` (la victime s'il n'y en a pas)
+- La logique sans dépendance à CounterStrikeSharp (`*Logic.cs`, `MatchZySecurity.cs`...) est testée dans `tests/MatchZy.Tests` (`dotnet test tests/MatchZy.Tests`)

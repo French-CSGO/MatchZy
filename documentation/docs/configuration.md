@@ -43,18 +43,35 @@ There are two ways to create an admin for MatchZy; you can choose the most conve
     ```json
     {
         "76561198154367261": "",
-        "<another_steam_id>": ""
+        "<another_steam_id>": "@css/config @css/map",
+        "<third_steam_id>": "@css/chat"
     }
     ```
 
+    An empty value (or any text without flags, such as a name) gives access to all MatchZy admin commands, including `!rcon`. To limit an admin, list the flags from above in the value, separated by spaces or commas; `@css/root` grants everything. A flag must look like `@domain/name` (e.g. `@css/config`); a value with a mistyped flag counts as having no flags, and a warning is written to the log when the admins are loaded.
+
+    Note that `!rcon` gives full server console access, so only give admins without flags (or `matchzy_everyone_is_admin`) to people you trust with the server. An admin with flags needs `@css/rcon` or `@css/root` for it.
+
 ### Configuring MatchZy Settings (ConVars)
-Again, inside `csgo/cfg/MatchZy`, a file named `config.cfg` should be present. This file is executed whenever the plugin is loaded. If you make any changes in this file and want to reload the config, simply execute `exec MatchZy/config.cfg` command on the server.
+Again, inside `csgo/cfg/MatchZy`, a file named `config.cfg` should be present. This file is executed whenever the plugin is loaded. If you make any changes in this file (or in `config_override.cfg`, see [Override CFGs](#override-cfgs)) and want to reload the config, simply execute `exec MatchZy/config.cfg; execifexists MatchZy/config_override.cfg` command on the server.
 
 ####`matchzy_knife_enabled_default`
 :   Whether knife round is enabled by default or not. This is the default value, but knife can be toggled by [admins](#creating-admins) using .roundknife command.<br>**`Default: true`**
 
 ####`matchzy_minimum_ready_required`
 :   Minimum ready players required to start the match. If set to 0, all connected players have to ready-up to start the match.<br>**`Default: 2`**
+
+####`matchzy_time_to_start`
+:   Time (in seconds) teams have to ready up for the knife round / going live in a loaded match (Get5's `get5_time_to_start`, which also works). Reminders are printed every minute, every 30 seconds in the last 5 minutes and at 10 seconds. When the time runs out, a team that is not ready forfeits the series (the ready team wins, reported with the series score needed to win, e.g. 1-0 in a BO1); if neither team is ready, the series ends in a tie (`series_end` with winner `none`). Each map of a series gets the full time. Admins can give more time with `.addreadytime <seconds>` / `matchzy_add_ready_time` / `get5_add_ready_time`. Set to 0 for no limit.<br>**`Default: 0`**
+
+####`matchzy_time_to_start_veto`
+:   Same as [`matchzy_time_to_start`](#matchzy_time_to_start), for readying up for map selection (Get5's `get5_time_to_start_veto`). Set to 0 for no limit.<br>**`Default: 0`**
+
+####`matchzy_ready_mode`
+:   How teams get ready in a loaded match. `0`: players type `.ready`. `1`: joining is ready: a team is ready once `min_players_to_ready` of its players (coaches do not count) have joined their side, and the match (or the map selection, or a pending backup restore) starts on its own [`matchzy_join_start_delay`](#matchzy_join_start_delay) seconds after everyone has joined. A player leaving during that countdown stops it. `.ready` / `.unready` are not needed and say so. Works together with [`matchzy_time_to_start`](#matchzy_time_to_start): teams that have not joined in time forfeit, or the series ends in a tie.<br>**`Default: 0`**
+
+####`matchzy_join_start_delay`
+:   With `matchzy_ready_mode 1`: seconds between all players having joined and the match starting. Set to 0 to start right away.<br>**`Default: 10`**
 
 ####`matchzy_stop_command_available`
 :   Whether !stop/.stop command to restore the backup of the current round is enabled by default or not.<br>**`Default: false`**
@@ -101,6 +118,12 @@ Example: `matchzy_demo_upload_url "https://your-website.com/upload-endpoint"` <b
 
 ####`matchzy_use_pause_command_for_tactical_pause`
 :   Whether to use !pause/.pause command for tactical pause or normal pause (unpauses only when both teams use unpause command, for admin force-unpauses the game).<br>**`Default: false`**
+
+####`matchzy_max_tech_pauses`
+:   Number of technical pauses (`.tech`, and `.pause` unless [`matchzy_use_pause_command_for_tactical_pause`](#matchzy_use_pause_command_for_tactical_pause) is set) each team can call per map (Get5's `get5_max_tech_pauses`, which also works). A pause is counted once it takes effect in freeze time; until then the pausing team can cancel it with `.unpause`. Set to 0 for unlimited. Replaces `matchzy_max_tech_pauses_allowed`, which never had an effect and has been removed.<br>**`Default: 0`**
+
+####`matchzy_tech_pause_time`
+:   Seconds a technical pause has to last before any one team can `.unpause` it; until then both teams have to (Get5's `get5_tech_pause_time`, which also works). The pause does not end on its own. A countdown is shown to all players. Set to 0 so that both teams always have to unpause. Replaces `matchzy_tech_pause_duration`, which never had an effect and has been removed.<br>**`Default: 0`**
 
 ####`matchzy_autostart_mode`
 :   Whether the plugin will load the match mode, the practice moder or neither by startup. 0 for neither, 1 for match mode, 2 for practice mode.<br>**`Default: 1`**
@@ -160,9 +183,36 @@ Example: `matchzy_demo_upload_url "https://your-website.com/upload-endpoint"` <b
 ### Configuring Warmup/Knife/Live/Prac CFGs
 Again, inside `csgo/cfg/MatchZy`, files named `warmup.cfg`, `knife.cfg`, `live.cfg` and `prac.cfg` should be present. These configs are executed when Warmup, Knife, Live and Practice Mode is started respectively.
 
-You can modify these files according to your requirements, or add live_override.cfg / live_wingman_override.cfg to make "overriding" config.
-
 If these configs are not found in the expected location, MatchZy executes the default configs which are present in the code.
+
+### Override CFGs
+Updating MatchZy overwrites the CFGs that come with it, so don't put your own settings in them. Create an override CFG in `csgo/cfg/MatchZy` instead: MatchZy executes `<name>_override.cfg` right after `<name>.cfg` (or after the default config in the code, if `<name>.cfg` is missing). MatchZy releases don't contain override CFGs, so updates never overwrite them. Only add the settings you want to change.
+
+| CFG | Override CFG | Executed |
+| --- | --- | --- |
+| `config.cfg` | `config_override.cfg` | When the plugin is loaded |
+| `warmup.cfg` | `warmup_override.cfg` | Warmup |
+| `knife.cfg` | `knife_override.cfg` | Knife round |
+| `live.cfg` | `live_override.cfg` | When the match goes live |
+| `live_wingman.cfg` | `live_wingman_override.cfg` | When a wingman match goes live |
+| `prac.cfg` | `prac_override.cfg` | Practice mode |
+| `dryrun.cfg` | `dryrun_override.cfg` | Dry run (`.dryrun`) |
+| `sleep.cfg` | `sleep_override.cfg` | Sleep mode (`.sleep`) |
+
+Like `config.cfg`, `config_override.cfg` is only for MatchZy settings (`matchzy_*` and `get5_*`). It is executed only when the plugin is loaded, so the warmup, knife and live CFGs overwrite any game convars (such as `mp_*` or `sv_*`) set in it; put those in the override CFG of the phase they belong to.
+
+For example, a `live_override.cfg` that gives each team 4 tactical timeouts of 60 seconds instead of 3 of 30 seconds:
+
+```
+mp_team_timeout_max 4
+mp_team_timeout_time 60
+```
+
+Or a `live_override.cfg` for group stage matches, which end in a draw instead of going to overtime:
+
+```
+mp_overtime_enable 0
+```
 
 ### Whitelisting players
 Again, inside `csgo/cfg/MatchZy`, there will be a file called `whitelist.cfg`. You can add Steam64 id of whitelisted players like mentioned in the below example:

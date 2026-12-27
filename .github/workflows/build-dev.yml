@@ -21,7 +21,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0'
+          dotnet-version: '10.0'
 
       - name: Get MatchZy Version
         id: MATCHZY_VERSION
@@ -37,6 +37,9 @@ jobs:
           echo "Building base package (v$MATCHZY_VERSION)"
           dotnet publish -o pkg-base/addons/counterstrikesharp/plugins/MatchZy
           cp -r cfg pkg-base/
+          # Server data files are created by the plugin when missing (see build.yml).
+          rm -f pkg-base/cfg/MatchZy/admins.json pkg-base/cfg/MatchZy/database.json pkg-base/cfg/MatchZy/savednades.json pkg-base/cfg/MatchZy/whitelist.cfg
+          mkdir -p pkg-base/addons/counterstrikesharp/gamedata && cp gamedata/matchzy.json pkg-base/addons/counterstrikesharp/gamedata/
 
           echo "Building Linux package with CSSharp v$CSSHARP_VERSION"
           cp -r pkg-base/. pkg-linux/

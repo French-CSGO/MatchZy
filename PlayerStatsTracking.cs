@@ -8,8 +8,6 @@ namespace MatchZy
     {
         // ─── Per-player cumulative stats (reset on match reset) ───────────────────
         public Dictionary<ulong, int> playerKnifeKills       = new();
-        public Dictionary<ulong, int> playerBombPlants       = new();
-        public Dictionary<ulong, int> playerBombDefuses      = new();
         public Dictionary<ulong, int> playerFlashAssists     = new();
         public Dictionary<ulong, int> playerTeammatesFlashed = new();
         public Dictionary<ulong, int> playerTeamKills        = new();
@@ -85,8 +83,6 @@ namespace MatchZy
         public void ResetMatchStats()
         {
             playerKnifeKills.Clear();
-            playerBombPlants.Clear();
-            playerBombDefuses.Clear();
             playerFlashAssists.Clear();
             playerTeammatesFlashed.Clear();
             playerTeamKills.Clear();
