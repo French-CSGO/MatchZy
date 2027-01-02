@@ -6,6 +6,7 @@
     "matchzy.knife.sidedecisionpending": "{green}{0}{default} a remporté la manche au couteau. En attente de leur saisie {green}.stay{default} ou {green}.switch{default}.",
     "matchzy.knife.decidedtostay": "{green}{0}{default} a décidé de rester.",
     "matchzy.knife.decidedtoswitch": "{green}{0}{default} a décidé de changer.",
+    "matchzy.knife.onlywinner": "Seule l'équipe {green}{0}{default} peut choisir le côté : elle a gagné la manche au couteau.",
   
     "matchzy.pause.pausedthematch": "{green}{0}{default} a mis en pause le match. Tapez .unpause pour reprendre le match.",
     "matchzy.pause.teamsunpausedthematch": "Les deux équipes ont annulé la pause, le match reprend!",

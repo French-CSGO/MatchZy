@@ -6,6 +6,7 @@
   "matchzy.knife.sidedecisionpending": "{green}{0}{default} 贏下了刀局。等待他們輸入 {green}.stay{default} 或者 {green}.switch{default}。",
   "matchzy.knife.decidedtostay": "{green}{0}{default} 決定保留陣營。",
   "matchzy.knife.decidedtoswitch": "{green}{0}{default} 決定更換陣營。",
+  "matchzy.knife.onlywinner": "只有 {green}{0}{default} 可以選擇陣營：他們贏下了刀局。",
 
   "matchzy.pause.pausedthematch": "{green}{0}{default} 暫停了比賽。輸入 .unpause 來解除暫停",
   "matchzy.pause.teamsunpausedthematch": "雙方均同意解除暫停，比賽正在恢復！",

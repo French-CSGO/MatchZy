@@ -136,8 +136,8 @@ namespace MatchZy
         {
             if (player == null || !isSideSelectionPhase) return;
 
-            Log($"[!stay command] {player.UserId}, TeamNum: {player.TeamNum}, knifeWinner: {knifeWinner}, isSideSelectionPhase: {isSideSelectionPhase}");
-            if (player.TeamNum == knifeWinner)
+            Log($"[!stay command] {player.UserId}, TeamNum: {player.TeamNum}, knifeSide: {GetKnifeSide(player)}, knifeWinner: {knifeWinner}, isSideSelectionPhase: {isSideSelectionPhase}");
+            if (CanChooseKnifeSide(player))
             {
                 PrintToAllChat(Localizer["matchzy.knife.decidedtostay", knifeWinnerName]);
                 // Server.PrintToChatAll($"{chatPrefix} {ChatColors.Green}{knifeWinnerName}{ChatColors.Default} has decided to stay!");
@@ -151,9 +151,9 @@ namespace MatchZy
         {
             if (player == null || !isSideSelectionPhase) return;
 
-            Log($"[!switch command] {player.UserId}, TeamNum: {player.TeamNum}, knifeWinner: {knifeWinner}, isSideSelectionPhase: {isSideSelectionPhase}");
+            Log($"[!switch command] {player.UserId}, TeamNum: {player.TeamNum}, knifeSide: {GetKnifeSide(player)}, knifeWinner: {knifeWinner}, isSideSelectionPhase: {isSideSelectionPhase}");
 
-            if (player.TeamNum == knifeWinner)
+            if (CanChooseKnifeSide(player))
             {
                 Server.ExecuteCommand("mp_swapteams;");
                 SwapSidesInTeamData(true);
@@ -172,8 +172,8 @@ namespace MatchZy
                 return;
             }
 
-            if (isSideSelectionPhase && player.TeamNum == knifeWinner) {
-                if (player.Team == CsTeam.Terrorist) {
+            if (isSideSelectionPhase && GetKnifeSide(player) == knifeWinner) {
+                if (knifeWinner == (int)CsTeam.Terrorist) {
                     OnTeamStay(player, command);
                 } else {
                     OnTeamSwitch(player, command);
@@ -193,8 +193,8 @@ namespace MatchZy
                 return;
             }
 
-            if (isSideSelectionPhase && player.TeamNum == knifeWinner) {
-                if (player.Team == CsTeam.CounterTerrorist) {
+            if (isSideSelectionPhase && GetKnifeSide(player) == knifeWinner) {
+                if (knifeWinner == (int)CsTeam.CounterTerrorist) {
                     OnTeamStay(player, command);
                 } else {
                     OnTeamSwitch(player, command);

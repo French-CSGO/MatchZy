@@ -31,6 +31,7 @@
     <Compile Include="..\..\ReadyChatLogic.cs" Link="Plugin\ReadyChatLogic.cs" />
     <Compile Include="..\..\PauseLogic.cs" Link="Plugin\PauseLogic.cs" />
     <Compile Include="..\..\VetoChoiceLogic.cs" Link="Plugin\VetoChoiceLogic.cs" />
+    <Compile Include="..\..\KnifeLogic.cs" Link="Plugin\KnifeLogic.cs" />
     <Compile Include="..\..\LiveEventLogic.cs" Link="Plugin\LiveEventLogic.cs" />
   </ItemGroup>
 

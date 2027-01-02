@@ -6,6 +6,7 @@
   "matchzy.knife.sidedecisionpending": "{green}{0}{default} pichoq raundida g‘alaba qozondi. Ularni {green}.stay{default} yoki {green}.switch{default} yozishini kutmoqdamiz.",
   "matchzy.knife.decidedtostay": "{green}{0}{default} qolishga qaror qildi.",
   "matchzy.knife.decidedtoswitch": "{green}{0}{default} almashtirishga qaror qildi.",
+  "matchzy.knife.onlywinner": "Tomonni faqat {green}{0}{default} tanlashi mumkin: ular pichoq raundida g‘alaba qozondi.",
 
   "matchzy.pause.pausedthematch": "{green}{0}{default} oʻyinni pauza qildi. Oʻyinni davom ettirish uchun .unpause yozing.",
   "matchzy.pause.teamsunpausedthematch": "Ikkala jamoa ham .unpause yozishdi, oʻyinni davom ettiramiz!",

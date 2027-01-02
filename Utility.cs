@@ -469,7 +469,7 @@ namespace MatchZy
                 if (team == 2 && reverseTeamSides["TERRORIST"].coach.Contains(player)) continue;
                 if (team == 3 && reverseTeamSides["CT"].coach.Contains(player)) continue;
                 if (!IsPlayerValid(player)) continue;
-                if (player.TeamNum == team)
+                if (KnifeLogic.IsPlayingSide(player.TeamNum) && GetKnifeSide(player) == team)
                 {
                     if (player.PlayerPawn.Value!.Health > 0) count++;
                     totalHealth += player.PlayerPawn.Value!.Health;
@@ -677,28 +677,9 @@ namespace MatchZy
             (int tAlive, int tHealth) = GetAlivePlayers(2);
             (int ctAlive, int ctHealth) = GetAlivePlayers(3);
             Log($"[KNIFE OVER] CT Alive: {ctAlive} with Total Health: {ctHealth}, T Alive: {tAlive} with Total Health: {tHealth}");
-            if (ctAlive > tAlive)
-            {
-                knifeWinner = 3;
-            }
-            else if (tAlive > ctAlive)
-            {
-                knifeWinner = 2;
-            }
-            else if (ctHealth > tHealth)
-            {
-                knifeWinner = 3;
-            }
-            else if (tHealth > ctHealth)
-            {
-                knifeWinner = 2;
-            }
-            else
-            {
-                // Choosing a winner randomly
-                Random random = new();
-                knifeWinner = random.Next(2, 4);
-            }
+            int? winner = KnifeLogic.Winner(tAlive, tHealth, ctAlive, ctHealth);
+            if (winner == null) Log("[KNIFE OVER] Same players alive and same health: choosing the winner randomly.");
+            knifeWinner = winner ?? new Random().Next(2, 4);
         }
 
         private void HandleKnifeWinner(EventCsWinPanelRound @event)

@@ -5,6 +5,7 @@
   "matchzy.knife.sidedecisionpending": "{green}{0}{default} nyerte a késes kört. Várjuk, hogy beírják: {green}.stay{default} vagy {green}.switch{default}.",
   "matchzy.knife.decidedtostay": "{green}{0}{default} úgy döntött, hogy marad.",
   "matchzy.knife.decidedtoswitch": "{green}{0}{default} úgy döntött, hogy cserél.",
+  "matchzy.knife.onlywinner": "Csak {green}{0}{default} választhat oldalt: ők nyerték a késes kört.",
   "matchzy.pause.pausedthematch": "{green}{0}{default} megállította a meccset. Írd be: .unpause a meccs folytatásához.",
   "matchzy.pause.teamsunpausedthematch": "Mindkét csapat folytatta a meccset, folytatódik a játék!",
   "matchzy.pause.teamwantstounpause": "{green}{0}{default} folytatni szeretné a meccset. {green}{1}{default}, kérlek írd be: !unpause a megerősítéshez.",

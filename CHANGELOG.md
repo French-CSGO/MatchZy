@@ -1,5 +1,13 @@
 # MatchZy Changelog
 
+# 0.9.6
+
+#### January 2, 2027
+
+- Fixed `.stay` / `.switch` ignored for a player who won the knife round and was then moved to the other side. Their team in the match config counts, or the side they played on without a match config, and they are put back on it.
+- The team that lost the knife round is told who can choose when it types `.stay` or `.switch`.
+- A knife winner chosen randomly (same players alive and same health) is written in the log.
+
 # 0.9.5
 
 #### December 27, 2026
