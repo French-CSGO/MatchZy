@@ -18,7 +18,7 @@ namespace MatchZy
 
         public override string ModuleName => "MatchZy";
 
-        public override string ModuleVersion => "0.9.5";
+        public override string ModuleVersion => "0.9.6";
 
         public override string ModuleAuthor => "WD- (https://github.com/shobhit-pathak/)";
 
@@ -294,6 +294,8 @@ namespace MatchZy
 
             RegisterEventHandler<EventPlayerTeam>((@event, info) =>
             {
+                // The player is on their new side in the next frame.
+                if (isSideSelectionPhase) Server.NextFrame(RestoreKnifeSides);
                 if (!isMatchSetup && !isVeto) return HookResult.Continue;
 
                 CCSPlayerController? player = @event.Userid;
@@ -348,9 +350,11 @@ namespace MatchZy
                     finalEvent = 9;
                 }
                 @event.Reason = finalEvent;
+                RememberKnifeSides();
                 isSideSelectionPhase = true;
                 isKnifeRound = false;
                 StartAfterKnifeWarmup();
+                AddTimer(1.0f, RestoreKnifeSides);
 
                 return HookResult.Changed;
             }, HookMode.Pre);

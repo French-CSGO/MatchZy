@@ -6,6 +6,7 @@
   "matchzy.knife.sidedecisionpending": "{green}{0}{default} ganharam ROUND FACA. Aguardando eles digitarem {green}.stay{default} para ficar ou {green}.switch{default} para trocar de time.",
   "matchzy.knife.decidedtostay": "{green}{0}{default} decidiu ficar no mesmo time.",
   "matchzy.knife.decidedtoswitch": "{green}{0}{default} decidiu trocar de time.",
+  "matchzy.knife.onlywinner": "Somente {green}{0}{default} pode escolher o lado: venceu o round faca.",
 
   "matchzy.pause.pausedthematch": "{green}{0}{default} pausou o jogo. Digite {green}.unpause {default}para despausar o jogo.",
   "matchzy.pause.teamsunpausedthematch": "Ambos os times despausaram, jogo retomado!",
